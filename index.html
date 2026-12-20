@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jedel X-Bridge — Instant Cloud Gaming Controller Utility</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            obsidian: '#070709',
+            surface: '#111115',
+            surfaceHover: '#191920',
+            line: '#23232B',
+            crimson: '#EF4444',
+            crimsonDark: '#DC2626',
+            crimsonDeep: '#B91C1C',
+          },
+          fontFamily: {
+            sans: ['Inter', 'Segoe UI', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          boxShadow: {
+            redGlow: '0 0 60px -15px rgba(239, 68, 68, 0.35)',
+            cardGlow: '0 24px 60px -20px rgba(0, 0, 0, 0.9)',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background:
+        radial-gradient(circle at 12% 10%, rgba(239, 68, 68, 0.14), transparent 34%),
+        radial-gradient(circle at 88% 40%, rgba(185, 28, 28, 0.12), transparent 38%),
+        #070709;
+      color: #F5F5F7;
+      overflow-x: hidden;
+    }
+    .subtle-grid {
+      background-image:
+        linear-gradient(to right, rgba(255, 255, 255, 0.028) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.028) 1px, transparent 1px);
+      background-size: 48px 48px;
+    }
+    .glass-card {
+      background: rgba(16, 16, 21, 0.72);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .faq-content {
+      max-height: 0;
+      overflow: hidden;
+      transition: max-height 0.3s ease, opacity 0.3s ease;
+      opacity: 0;
+    }
+    .faq-item.open .faq-content {
+      max-height: 240px;
+      opacity: 1;
+    }
+    .faq-item.open .faq-icon {
+      transform: rotate(45deg);
+    }
+    .faq-icon {
+      transition: transform 0.25s ease;
+    }
+    @keyframes pulseDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .pulse-dot {
+      animation: pulseDot 1.8s infinite ease-in-out;
+    }
+    .stick-ring {
+      position: relative;
+      border-radius: 9999px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(8, 8, 11, 0.75);
+    }
+    .stick-ring::before,
+    .stick-ring::after {
+      content: "";
+      position: absolute;
+      background: rgba(255, 255, 255, 0.08);
+    }
+    .stick-ring::before { top: 50%; left: 0; right: 0; height: 1px; }
+    .stick-ring::after { left: 50%; top: 0; bottom: 0; width: 1px; }
+    .stick-dot {
+      position: absolute;
+      width: 9px;
+      height: 9px;
+      border-radius: 9999px;
+      background: #EF4444;
+      box-shadow: 0 0 10px #EF4444;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+    }
+    .pad-btn {
+      fill: rgba(16, 16, 22, 0.92);
+      stroke: #4A4A58;
+      stroke-width: 2;
+    }
+    .pad-lbl {
+      fill: #D1D5DB;
+      font-size: 10px;
+      font-weight: 700;
+      text-anchor: middle;
+      dominant-baseline: central;
+    }
+    .logo-blend {
+      mix-blend-mode: lighten;
+      filter: drop-shadow(0 0 12px rgba(239, 68, 68, 0.35));
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-crimson/30 selection:text-red-300">
+
+  <!-- Navbar -->
+  <header class="sticky top-0 z-40 border-b border-white/10 bg-obsidian/80 backdrop-blur-xl">
+    <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-3.5">
+      <a href="#" class="flex items-center gap-3">
+        <img src="logo.png" alt="JEDEL X-Bridge" class="logo-blend h-9 w-auto object-contain" />
+      </a>
+
+      <nav class="hidden items-center gap-8 text-sm font-medium text-gray-400 md:flex">
+        <a href="#features" class="transition hover:text-white">Features</a>
+        <a href="#how-it-works" class="transition hover:text-white">How It Works</a>
+        <a href="#platforms" class="transition hover:text-white">Supported Platforms</a>
+        <a href="#faq" class="transition hover:text-white">FAQ</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        <button onclick="openDownloadModal()" class="rounded-lg bg-gradient-to-r from-crimson to-crimsonDeep px-5 py-2 text-sm font-bold text-white shadow-lg shadow-crimson/25 transition hover:from-red-400 hover:to-crimsonDark active:scale-[0.98]">
+          Download
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="relative border-b border-white/10">
+    <div class="subtle-grid pointer-events-none absolute inset-0 opacity-50"></div>
+    <div class="relative mx-auto grid max-w-6xl items-center gap-12 px-6 py-14 md:py-20 lg:grid-cols-12">
+
+      <!-- Left Copy -->
+      <div class="lg:col-span-5">
+        <div class="mb-5 inline-flex items-center gap-2 rounded-full border border-crimson/40 bg-crimson/10 px-3.5 py-1.5 text-xs font-semibold tracking-wide text-red-300">
+          <span class="pulse-dot h-1.5 w-1.5 rounded-full bg-crimson"></span>
+          WINDOWS 10 / 11 UTILITY &bull; v1.0
+        </div>
+
+        <h1 class="text-4xl font-extrabold leading-[1.1] tracking-tight text-white sm:text-5xl">
+          Your Jedel Controller.<br />
+          <span class="bg-gradient-to-r from-red-400 via-crimson to-crimsonDeep bg-clip-text text-transparent">
+            Instantly Ready for Cloud Gaming.
+          </span>
+        </h1>
+
+        <p class="mt-5 max-w-xl text-base leading-relaxed text-gray-400">
+          Transform your standard Jedel USB controller into a virtual Xbox 360 gamepad for GeForce NOW, Xbox Cloud Gaming, Rocket League, Fortnite, and more—with deadzone profiles and a built-in controller tester.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3.5">
+          <button onclick="openDownloadModal()" class="inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-crimson to-crimsonDeep px-6 py-3.5 text-sm font-bold text-white shadow-redGlow transition hover:from-red-400 hover:to-crimsonDark active:scale-[0.98]">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+            Download for Windows
+          </button>
+
+          <a href="#how-it-works" class="inline-flex items-center gap-2 rounded-xl border border-white/10 bg-surface/80 px-5 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40 hover:bg-surfaceHover">
+            How It Works
+          </a>
+        </div>
+
+        <div class="mt-7 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-gray-400">
+          <span class="flex items-center gap-1.5">
+            <svg class="h-3.5 w-3.5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Deadzone Profiles
+          </span>
+          <span class="flex items-center gap-1.5">
+            <svg class="h-3.5 w-3.5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            Live Controller Tester
+          </span>
+          <span class="flex items-center gap-1.5">
+            <svg class="h-3.5 w-3.5 text-crimson" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            1 Key = 1 PC Lifetime
+          </span>
+        </div>
+      </div>
+
+      <!-- Right Interactive App Showcase (New Jedel X-Bridge UI) -->
+      <div class="lg:col-span-7">
+        <div class="relative">
+          <div class="pointer-events-none absolute -inset-4 rounded-3xl bg-crimson/15 blur-3xl"></div>
+
+          <div class="glass-card relative overflow-hidden rounded-2xl shadow-cardGlow">
+            <!-- App Title Bar -->
+            <div class="flex items-center justify-between border-b border-white/10 bg-[#0B0B0E]/90 px-4 py-2.5">
+              <div class="flex items-center gap-2 text-xs font-semibold text-gray-300">
+                <img src="favicon.png" alt="" class="h-4 w-4 rounded-sm" />
+                <span>Jedel X-Bridge</span>
+              </div>
+              <div class="flex items-center gap-3 text-gray-500 text-xs">
+                <span>&minus;</span>
+                <span>&#9633;</span>
+                <span>&times;</span>
+              </div>
+            </div>
+
+            <!-- App Topbar (Matches new GUI) -->
+            <div class="flex items-center justify-between border-b border-white/10 bg-[#0E0E13]/80 px-4 py-2.5">
+              <img src="logo.png" alt="JEDEL" class="logo-blend h-6 w-auto" />
+              <div class="flex items-center gap-1.5">
+                <button id="appTabDash" onclick="switchAppTab('dash')" class="rounded-lg border border-crimson/50 bg-crimson/15 px-3 py-1.5 text-[11px] font-bold text-white transition">
+                  Dashboard
+                </button>
+                <button id="appTabTest" onclick="switchAppTab('test')" class="rounded-lg border border-transparent px-3 py-1.5 text-[11px] font-bold text-gray-400 transition hover:text-white">
+                  Controller Tester
+                </button>
+              </div>
+              <div id="mockPill" class="flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14141A] px-2.5 py-1 text-[10px] font-bold text-gray-400">
+                <span id="mockDot" class="h-1.5 w-1.5 rounded-full bg-gray-400"></span>
+                <span id="mockPillText">STANDBY</span>
+              </div>
+            </div>
+
+            <!-- DASHBOARD TAB -->
+            <div id="appViewDash" class="p-4 space-y-3 bg-gradient-to-br from-[#12090B]/70 via-[#0B0B0F]/80 to-[#09090C]/90">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                <!-- Controller Status -->
+                <div class="rounded-xl border border-white/10 bg-[#131318]/80 p-3 flex flex-col">
+                  <div class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Controller Status</div>
+                  <div class="mt-2 flex items-center gap-1.5 text-xs font-bold text-white">
+                    <span class="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_6px_#10B981]"></span>
+                    Connected
+                  </div>
+                  <div id="mockDevice" class="mt-1 text-[10px] text-gray-400 truncate">Generic USB Joystick</div>
+                  <div class="text-[9px] font-mono text-gray-500 mt-0.5">DirectInput &rarr; XInput</div>
+                  <button onclick="simulateRescan()" class="mt-auto pt-2 w-full rounded-md border border-white/10 bg-white/5 py-1 text-[10px] font-bold text-gray-200 hover:bg-white/10">
+                    Rescan
+                  </button>
+                </div>
+
+                <!-- Left Stick -->
+                <div class="rounded-xl border border-white/10 bg-[#131318]/80 p-3 flex flex-col">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Left Stick</span>
+                    <span class="rounded bg-crimson/20 border border-crimson/40 px-1 py-0.5 text-[8px] font-bold text-red-300">LIVE</span>
+                  </div>
+                  <div class="mt-2 flex items-center gap-2.5 flex-1">
+                    <div class="stick-ring h-12 w-12 shrink-0"><div class="stick-dot"></div></div>
+                    <div class="font-mono text-[9px] text-gray-300 space-y-1">
+                      <div><span class="text-gray-500">X</span> 0.00</div>
+                      <div><span class="text-gray-500">Y</span> 0.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Right Stick -->
+                <div class="rounded-xl border border-white/10 bg-[#131318]/80 p-3 flex flex-col">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Right Stick</span>
+                    <span class="rounded bg-crimson/20 border border-crimson/40 px-1 py-0.5 text-[8px] font-bold text-red-300">LIVE</span>
+                  </div>
+                  <div class="mt-2 flex items-center gap-2.5 flex-1">
+                    <div class="stick-ring h-12 w-12 shrink-0"><div class="stick-dot"></div></div>
+                    <div class="font-mono text-[9px] text-gray-300 space-y-1">
+                      <div><span class="text-gray-500">X</span> 0.00</div>
+                      <div><span class="text-gray-500">Y</span> 0.00</div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Deadzone Profiles -->
+                <div class="rounded-xl border border-white/10 bg-[#131318]/80 p-3">
+                  <div class="text-[9px] font-bold uppercase tracking-wider text-gray-400 mb-2">Deadzone Profiles</div>
+                  <div class="space-y-1 text-[10px]">
+                    <div onclick="pickProfile(this, 'Competitive (3%)')" class="prof-chip flex justify-between rounded-md border border-crimson bg-crimson/15 px-2 py-1 font-semibold text-white cursor-pointer">
+                      <span>Competitive</span><span class="font-mono text-red-300">3%</span>
+                    </div>
+                    <div onclick="pickProfile(this, 'Balanced (6%)')" class="prof-chip flex justify-between rounded-md border border-transparent bg-white/5 px-2 py-1 text-gray-400 cursor-pointer hover:text-white">
+                      <span>Balanced</span><span class="font-mono text-red-300">6%</span>
+                    </div>
+                    <div onclick="pickProfile(this, 'Precision (1%)')" class="prof-chip flex justify-between rounded-md border border-transparent bg-white/5 px-2 py-1 text-gray-400 cursor-pointer hover:text-white">
+                      <span>Precision</span><span class="font-mono text-red-300">1%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Bottom Row -->
+              <div class="grid sm:grid-cols-5 gap-2.5">
+                <div class="sm:col-span-3 rounded-xl border border-white/10 bg-[#131318]/80 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <span class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Live Input Monitor</span>
+                    <span id="mockProfLbl" class="text-[9px] text-gray-400">Profile: Competitive (3%)</span>
+                  </div>
+                  <div id="mockStatus" class="mt-2 text-xs font-bold text-white">Standby &mdash; Ready to emulate Xbox 360</div>
+                  <div id="mockSubtext" class="mt-1.5 font-mono text-[11px] text-red-300">Press any button on your controller...</div>
+                </div>
+
+                <div class="sm:col-span-2 rounded-xl border border-white/10 bg-[#131318]/80 p-3.5 flex flex-col justify-center gap-2">
+                  <div class="text-[9px] font-bold uppercase tracking-wider text-gray-400">Virtual Xbox 360 Bridge</div>
+                  <button id="mockToggleBtn" onclick="toggleMockBridge()" class="w-full rounded-lg bg-gradient-to-r from-crimson to-crimsonDeep py-2.5 text-xs font-bold text-white shadow-lg shadow-crimson/25 transition hover:from-red-400 hover:to-crimsonDark active:scale-[0.98]">
+                    Start Bridge
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- CONTROLLER TESTER TAB -->
+            <div id="appViewTest" class="hidden p-5 bg-gradient-to-br from-[#12090B]/70 via-[#0B0B0F]/80 to-[#09090C]/90">
+              <div class="flex flex-col items-center justify-center gap-4">
+                <svg class="w-72 h-auto" viewBox="0 0 380 230" xmlns="http://www.w3.org/2000/svg">
+                  <rect class="pad-btn" x="62" y="6" width="54" height="16" rx="6" />
+                  <text x="89" y="14" class="pad-lbl">L2</text>
+                  <rect class="pad-btn" x="264" y="6" width="54" height="16" rx="6" />
+                  <text x="291" y="14" class="pad-lbl">R2</text>
+                  <rect class="pad-btn" x="50" y="26" width="76" height="14" rx="6" />
+                  <text x="88" y="33" class="pad-lbl">L1</text>
+                  <rect class="pad-btn" x="254" y="26" width="76" height="14" rx="6" />
+                  <text x="292" y="33" class="pad-lbl">R1</text>
+                  <path d="M90,46 L290,46 C332,46 355,74 362,120 L370,192 C372,214 350,226 330,216 C310,206 288,166 268,162 L112,162 C92,166 70,206 50,216 C30,226 8,214 10,192 L18,120 C25,74 48,46 90,46 Z"
+                        fill="rgba(12,12,16,0.9)" stroke="#4A4A58" stroke-width="2.5"/>
+                  <rect x="134" y="48" width="112" height="52" rx="10" fill="rgba(22,22,28,0.85)" stroke="#333340" stroke-width="1.5"/>
+                  <rect class="pad-btn" x="116" y="62" width="10" height="20" rx="4" />
+                  <rect class="pad-btn" x="254" y="62" width="10" height="20" rx="4" />
+                  <rect class="pad-btn" x="74" y="74" width="22" height="24" rx="5" />
+                  <rect class="pad-btn" x="74" y="116" width="22" height="24" rx="5" />
+                  <rect class="pad-btn" x="52" y="96" width="24" height="22" rx="5" />
+                  <rect class="pad-btn" x="94" y="96" width="24" height="22" rx="5" />
+                  <circle class="pad-btn" cx="294" cy="80" r="13" />
+                  <text x="294" y="80" class="pad-lbl">&triangle;</text>
+                  <circle class="pad-btn" cx="322" cy="106" r="13" />
+                  <text x="322" y="106" class="pad-lbl">&#9675;</text>
+                  <circle class="pad-btn" cx="294" cy="132" r="13" />
+                  <text x="294" y="132" class="pad-lbl">&times;</text>
+                  <circle class="pad-btn" cx="266" cy="106" r="13" />
+                  <text x="266" y="106" class="pad-lbl">&#9633;</text>
+                  <circle class="pad-btn" cx="144" cy="138" r="20" />
+                  <text x="144" y="138" class="pad-lbl">L3</text>
+                  <circle class="pad-btn" cx="236" cy="138" r="20" />
+                  <text x="236" y="138" class="pad-lbl">R3</text>
+                </svg>
+
+                <div class="flex gap-8 items-center">
+                  <div class="flex flex-col items-center gap-1.5">
+                    <div class="stick-ring h-16 w-16"><div class="stick-dot"></div></div>
+                    <span class="text-[10px] font-semibold text-gray-400">Left Stick</span>
+                    <div class="rounded-md border border-white/10 bg-[#0E0E13] px-2.5 py-1 font-mono text-[9px] text-emerald-400">
+                      0.000 &nbsp; 0.000
+                    </div>
+                  </div>
+                  <div class="flex flex-col items-center gap-1.5">
+                    <div class="stick-ring h-16 w-16"><div class="stick-dot"></div></div>
+                    <span class="text-[10px] font-semibold text-gray-400">Right Stick</span>
+                    <div class="rounded-md border border-white/10 bg-[#0E0E13] px-2.5 py-1 font-mono text-[9px] text-emerald-400">
+                      0.000 &nbsp; 0.000
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-3 text-center text-xs text-gray-500">
+            Interactive preview &mdash; switch between <span class="text-gray-300 font-medium">Dashboard</span> and <span class="text-gray-300 font-medium">Controller Tester</span> or click <span class="text-gray-300 font-medium">Start Bridge</span>
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Supported Platforms Strip -->
+  <section id="platforms" class="border-b border-white/10 bg-[#0B0B0F] py-10">
+    <div class="mx-auto max-w-6xl px-6">
+      <p class="mb-6 text-center text-xs font-semibold uppercase tracking-[0.2em] text-gray-500">
+        Designed for Your Favorite Platforms &amp; Games
+      </p>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> GeForce NOW
+        </div>
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> Xbox Cloud
+        </div>
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> Steam
+        </div>
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> Epic Games
+        </div>
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> Rocket League
+        </div>
+        <div class="flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-surface px-4 py-3.5 text-sm font-semibold text-gray-200 transition hover:border-crimson/40">
+          <span class="h-2 w-2 rounded-full bg-crimson"></span> Fortnite
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features Grid -->
+  <section id="features" class="border-b border-white/10 py-20">
+    <div class="mx-auto max-w-6xl px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="text-xs font-bold uppercase tracking-[0.2em] text-crimson">Built for Gamers</span>
+        <h2 class="mt-2.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          Everything You Need. Nothing You Don&rsquo;t.
+        </h2>
+        <p class="mt-3 text-gray-400">
+          A clean, low-latency desktop utility engineered to make your Jedel USB controller feel native everywhere you play.
+        </p>
+      </div>
+
+      <div class="mt-12 grid gap-6 md:grid-cols-3">
+        <div class="glass-card rounded-2xl p-7 transition hover:-translate-y-1 hover:border-crimson/40">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-crimson/35 bg-crimson/10 text-crimson">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Zero-Lag Polling</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-gray-400">
+            High-frequency input polling with custom Deadzone Profiles (Competitive, Balanced, Precision, Zero) for crisp, accurate stick response.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-7 transition hover:-translate-y-1 hover:border-crimson/40">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-crimson/35 bg-crimson/10 text-crimson">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="2" y="6" width="20" height="12" rx="4"/>
+              <path d="M6 12h4m-2-2v4"/>
+              <circle cx="15.5" cy="11" r="0.8" fill="currentColor"/>
+              <circle cx="17.5" cy="13" r="0.8" fill="currentColor"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Built-In Controller Tester</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-gray-400">
+            Verify every button, D-pad direction, trigger, and live stick axis directly inside the app before jumping into your match.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-7 transition hover:-translate-y-1 hover:border-crimson/40">
+          <div class="mb-5 flex h-12 w-12 items-center justify-center rounded-xl border border-crimson/35 bg-crimson/10 text-crimson">
+            <svg class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M2 12h20"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </div>
+          <h3 class="text-lg font-bold text-white">Universal Xbox 360 Emulation</h3>
+          <p class="mt-2.5 text-sm leading-relaxed text-gray-400">
+            Automatically recognized as a standard Xbox 360 gamepad across GeForce NOW, Xbox Cloud Gaming, Steam, and modern PC games.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="border-b border-white/10 bg-[#0B0B0F] py-20">
+    <div class="mx-auto max-w-6xl px-6">
+      <div class="mx-auto max-w-2xl text-center">
+        <span class="text-xs font-bold uppercase tracking-[0.2em] text-crimson">Simple 3-Step Flow</span>
+        <h2 class="mt-2.5 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+          From Unrecognized to Game-Ready in Seconds
+        </h2>
+      </div>
+
+      <div class="mt-14 grid gap-8 md:grid-cols-3">
+        <div class="glass-card rounded-2xl p-6">
+          <div class="mb-5 flex h-32 items-center justify-center rounded-xl border border-white/10 bg-obsidian">
+            <svg class="h-20 w-40" viewBox="0 0 180 96" fill="none">
+              <rect x="20" y="28" width="66" height="40" rx="14" stroke="#EF4444" stroke-width="2" fill="#131318"/>
+              <path d="M36 48h12m-6-6v12" stroke="#F5F5F7" stroke-width="2.5" stroke-linecap="round"/>
+              <circle cx="64" cy="44" r="3" fill="#EF4444"/>
+              <circle cx="72" cy="52" r="3" fill="#F5F5F7"/>
+              <path d="M86 48h32" stroke="#EF4444" stroke-width="2" stroke-dasharray="4 4"/>
+              <rect x="120" y="34" width="40" height="28" rx="6" stroke="#4B5563" stroke-width="2" fill="#131318"/>
+              <rect x="128" y="42" width="10" height="12" rx="2" fill="#EF4444"/>
+              <path d="M144 48h8" stroke="#9CA3AF" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-crimson">Step 01</div>
+          <h3 class="mt-1.5 text-lg font-bold text-white">Extract &amp; Install ViGEmBus</h3>
+          <p class="mt-2 text-sm text-gray-400">
+            Extract the full <span class="font-mono text-gray-200">JedelXBridge.zip</span> folder and install the free ViGEmBus driver linked inside <span class="font-mono text-gray-200">README.txt</span>.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6">
+          <div class="mb-5 flex h-32 items-center justify-center rounded-xl border border-white/10 bg-obsidian">
+            <svg class="h-20 w-40" viewBox="0 0 180 96" fill="none">
+              <rect x="24" y="16" width="132" height="64" rx="10" stroke="#2A2A34" stroke-width="2" fill="#131318"/>
+              <rect x="38" y="28" width="52" height="6" rx="3" fill="#F5F5F7"/>
+              <rect x="108" y="26" width="34" height="10" rx="5" fill="#EF4444" fill-opacity="0.2" stroke="#EF4444"/>
+              <rect x="38" y="48" width="104" height="20" rx="6" fill="#EF4444"/>
+              <text x="90" y="61" text-anchor="middle" fill="#FFFFFF" font-size="9" font-weight="800" font-family="sans-serif">START BRIDGE</text>
+            </svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-crimson">Step 02</div>
+          <h3 class="mt-1.5 text-lg font-bold text-white">Activate &amp; Click Start Bridge</h3>
+          <p class="mt-2 text-sm text-gray-400">
+            Plug in your Jedel controller, turn on the <span class="font-semibold text-white">ANALOG</span> LED, enter your license key once, and click Start Bridge.
+          </p>
+        </div>
+
+        <div class="glass-card rounded-2xl p-6">
+          <div class="mb-5 flex h-32 items-center justify-center rounded-xl border border-white/10 bg-obsidian">
+            <svg class="h-20 w-40" viewBox="0 0 180 96" fill="none">
+              <path d="M58 62h68a16 16 0 0 0 2-31.9A22 22 0 0 0 85 24a18 18 0 0 0-17 12.2A13 13 0 0 0 58 62Z" stroke="#EF4444" stroke-width="2" fill="#131318"/>
+              <circle cx="90" cy="46" r="13" fill="#EF4444"/>
+              <path d="M84 46l4 4 8-8" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="text-xs font-bold uppercase tracking-widest text-crimson">Step 03</div>
+          <h3 class="mt-1.5 text-lg font-bold text-white">Jump Into Your Game</h3>
+          <p class="mt-2 text-sm text-gray-400">
+            Launch GeForce NOW, Xbox Cloud Gaming, Rocket League, or Fortnite and enjoy native Xbox 360 controller support.
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ Section -->
+  <section id="faq" class="border-b border-white/10 py-20">
+    <div class="mx-auto max-w-3xl px-6">
+      <div class="text-center">
+        <span class="text-xs font-bold uppercase tracking-[0.2em] text-crimson">FAQ</span>
+        <h2 class="mt-2.5 text-3xl font-extrabold tracking-tight text-white">
+          Frequently Asked Questions
+        </h2>
+      </div>
+
+      <div class="mt-10 space-y-3">
+        <div class="faq-item glass-card rounded-xl">
+          <button onclick="toggleFaq(this)" class="flex w-full items-center justify-between px-6 py-5 text-left font-semibold text-white">
+            <span>Why do I need to extract the whole zip folder?</span>
+            <span class="faq-icon ml-4 text-xl font-light text-crimson">+</span>
+          </button>
+          <div class="faq-content px-6">
+            <p class="pb-5 text-sm leading-relaxed text-gray-400">
+              <span class="font-mono text-gray-200">JedelXBridge.exe</span> relies on the <span class="font-mono text-gray-200">_internal</span> folder inside the zip so the app launches quickly. Extract the entire folder and run <span class="font-mono text-gray-200">JedelXBridge.exe</span> directly from inside it.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-item glass-card rounded-xl">
+          <button onclick="toggleFaq(this)" class="flex w-full items-center justify-between px-6 py-5 text-left font-semibold text-white">
+            <span>Why does my right stick press Triangle/Circle/X/Square?</span>
+            <span class="faq-icon ml-4 text-xl font-light text-crimson">+</span>
+          </button>
+          <div class="faq-content px-6">
+            <p class="pb-5 text-sm leading-relaxed text-gray-400">
+              Press the <strong class="text-white">ANALOG</strong> button in the center of your Jedel controller so the red LED lights up. That switches the right stick from digital face-button mode to true analog mode.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-item glass-card rounded-xl">
+          <button onclick="toggleFaq(this)" class="flex w-full items-center justify-between px-6 py-5 text-left font-semibold text-white">
+            <span>Can I use my license key on multiple PCs?</span>
+            <span class="faq-icon ml-4 text-xl font-light text-crimson">+</span>
+          </button>
+          <div class="faq-content px-6">
+            <p class="pb-5 text-sm leading-relaxed text-gray-400">
+              No. Each license key is permanently locked to 1 PC (lifetime access on that same PC) and stays saved automatically after your first activation.
+            </p>
+          </div>
+        </div>
+
+        <div class="faq-item glass-card rounded-xl">
+          <button onclick="toggleFaq(this)" class="flex w-full items-center justify-between px-6 py-5 text-left font-semibold text-white">
+            <span>Which driver is required?</span>
+            <span class="faq-icon ml-4 text-xl font-light text-crimson">+</span>
+          </button>
+          <div class="faq-content px-6">
+            <p class="pb-5 text-sm leading-relaxed text-gray-400">
+              Install the free <strong class="text-white">ViGEmBus</strong> driver for Windows before clicking Start Bridge. The official download link and setup steps are included in <span class="font-mono text-gray-200">README.txt</span> inside your zip.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="bg-obsidian py-12">
+    <div class="mx-auto flex max-w-6xl flex-col items-center justify-between gap-6 px-6 sm:flex-row">
+      <div class="flex items-center gap-3">
+        <img src="logo.png" alt="JEDEL X-Bridge" class="logo-blend h-8 w-auto" />
+      </div>
+
+      <p class="text-xs text-gray-500">
+        &copy; 2026 Jedel X-Bridge. All rights reserved. Built for Windows 10 &amp; 11.
+      </p>
+
+      <div class="flex items-center gap-6 text-xs text-gray-400">
+        <a href="#features" class="transition hover:text-white">Features</a>
+        <a href="#how-it-works" class="transition hover:text-white">How It Works</a>
+        <a href="#faq" class="transition hover:text-white">FAQ</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Download Modal -->
+  <div id="downloadModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+    <div class="glass-card w-full max-w-md rounded-2xl p-7 shadow-cardGlow">
+      <div class="flex items-start justify-between">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-widest text-crimson">Windows Package</div>
+          <h3 class="mt-1 text-xl font-extrabold text-white">Download Jedel X-Bridge</h3>
+        </div>
+        <button onclick="closeDownloadModal()" class="rounded-lg p-1 text-gray-400 transition hover:bg-surfaceHover hover:text-white">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="mt-5 space-y-2.5 rounded-xl border border-white/10 bg-obsidian/90 p-4 text-sm">
+        <div class="flex justify-between">
+          <span class="text-gray-400">File</span>
+          <span class="font-mono text-xs font-semibold text-white">JedelXBridge.zip</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Size</span>
+          <span class="font-semibold text-white">26.0 MB</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Platform</span>
+          <span class="font-semibold text-white">Windows 10 / 11 (64-bit)</span>
+        </div>
+        <div class="flex justify-between">
+          <span class="text-gray-400">Includes</span>
+          <span class="font-semibold text-white">App + README.txt</span>
+        </div>
+      </div>
+
+      <a href="JedelXBridge.zip" download="JedelXBridge.zip" class="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-crimson to-crimsonDeep px-5 py-3.5 text-sm font-bold text-white shadow-lg shadow-crimson/25 transition hover:from-red-400 hover:to-crimsonDark">
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download JedelXBridge.zip
+      </a>
+
+      <p class="mt-3 text-center text-xs text-gray-400">
+        Extract the full folder &bull; Install ViGEmBus driver first
+      </p>
+    </div>
+  </div>
+
+  <script>
+    function switchAppTab(tab) {
+      const isDash = tab === 'dash';
+      document.getElementById('appViewDash').classList.toggle('hidden', !isDash);
+      document.getElementById('appViewTest').classList.toggle('hidden', isDash);
+
+      const dBtn = document.getElementById('appTabDash');
+      const tBtn = document.getElementById('appTabTest');
+      dBtn.className = isDash
+        ? 'rounded-lg border border-crimson/50 bg-crimson/15 px-3 py-1.5 text-[11px] font-bold text-white transition'
+        : 'rounded-lg border border-transparent px-3 py-1.5 text-[11px] font-bold text-gray-400 transition hover:text-white';
+      tBtn.className = !isDash
+        ? 'rounded-lg border border-crimson/50 bg-crimson/15 px-3 py-1.5 text-[11px] font-bold text-white transition'
+        : 'rounded-lg border border-transparent px-3 py-1.5 text-[11px] font-bold text-gray-400 transition hover:text-white';
+    }
+
+    let mockActive = false;
+    function toggleMockBridge() {
+      mockActive = !mockActive;
+      const pill = document.getElementById('mockPill');
+      const pillText = document.getElementById('mockPillText');
+      const dot = document.getElementById('mockDot');
+      const status = document.getElementById('mockStatus');
+      const subtext = document.getElementById('mockSubtext');
+      const btn = document.getElementById('mockToggleBtn');
+
+      if (mockActive) {
+        pill.className = 'flex items-center gap-1.5 rounded-full border border-crimson/60 bg-crimson/15 px-2.5 py-1 text-[10px] font-bold text-red-300';
+        dot.className = 'pulse-dot h-1.5 w-1.5 rounded-full bg-crimson';
+        pillText.textContent = 'XBOX 360 LIVE';
+        status.textContent = 'Virtual Xbox 360 Active';
+        subtext.textContent = 'Xbox 360 Virtual Controller Ready';
+        btn.textContent = 'Stop Bridge';
+        btn.className = 'w-full rounded-lg border border-crimson/50 bg-[#231012] py-2.5 text-xs font-bold text-red-300 transition hover:bg-[#331618] active:scale-[0.98]';
+      } else {
+        pill.className = 'flex items-center gap-1.5 rounded-full border border-white/10 bg-[#14141A] px-2.5 py-1 text-[10px] font-bold text-gray-400';
+        dot.className = 'h-1.5 w-1.5 rounded-full bg-gray-400';
+        pillText.textContent = 'STANDBY';
+        status.textContent = 'Standby — Ready to emulate Xbox 360';
+        subtext.textContent = 'Press any button on your controller...';
+        btn.textContent = 'Start Bridge';
+        btn.className = 'w-full rounded-lg bg-gradient-to-r from-crimson to-crimsonDeep py-2.5 text-xs font-bold text-white shadow-lg shadow-crimson/25 transition hover:from-red-400 hover:to-crimsonDark active:scale-[0.98]';
+      }
+    }
+
+    function pickProfile(el, label) {
+      document.querySelectorAll('.prof-chip').forEach(c => {
+        c.className = 'prof-chip flex justify-between rounded-md border border-transparent bg-white/5 px-2 py-1 text-gray-400 cursor-pointer hover:text-white';
+      });
+      el.className = 'prof-chip flex justify-between rounded-md border border-crimson bg-crimson/15 px-2 py-1 font-semibold text-white cursor-pointer';
+      document.getElementById('mockProfLbl').textContent = 'Profile: ' + label;
+    }
+
+    function simulateRescan() {
+      const device = document.getElementById('mockDevice');
+      device.textContent = 'Scanning USB...';
+      setTimeout(() => { device.textContent = 'Generic USB Joystick'; }, 500);
+    }
+
+    function toggleFaq(button) {
+      const item = button.parentElement;
+      const isOpen = item.classList.contains('open');
+      document.querySelectorAll('.faq-item').forEach(el => el.classList.remove('open'));
+      if (!isOpen) item.classList.add('open');
+    }
+
+    const modal = document.getElementById('downloadModal');
+    function openDownloadModal() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    function closeDownloadModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeDownloadModal();
+    });
+  </script>
+</body>
+</html>
